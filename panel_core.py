@@ -2,6 +2,7 @@
 from datetime import time
 from hmac import compare_digest
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -12,13 +13,16 @@ STATES = frozenset({"disarmed", "armed_home", "armed_away", "armed_night",
 
 
 def load_settings(path):
-    with Path(path).open(encoding="utf-8") as stream:
-        settings = yaml.safe_load(stream)
+    try:
+        with Path(path).open(encoding="utf-8") as stream:
+            settings = yaml.safe_load(stream)
+    except yaml.YAMLError:
+        raise ValueError("Invalid YAML configuration") from None
     if not isinstance(settings, dict):
         raise ValueError("Settings must be a YAML mapping")
     pin = settings["alarm"]["code"]
-    if not isinstance(pin, str) or not pin.isascii() or not pin.isdigit() or len(pin) < 4:
-        raise ValueError("alarm.code must be a quoted PIN of at least four digits")
+    if not isinstance(pin, str) or not pin.isascii() or not pin.isdigit() or not 4 <= len(pin) <= 32:
+        raise ValueError("alarm.code must be a quoted PIN of 4–32 digits")
     mqtt = settings["mqtt"]
     for key in ("broker", "state_topic", "com_topic"):
         if not isinstance(mqtt[key], str) or not mqtt[key].strip():
@@ -48,6 +52,11 @@ def load_settings(path):
             raise ValueError("Brightness must be 1–100; convert legacy 0–255 values")
     if float(settings["alarm"].get("pending_seconds", 60)) <= 0:
         raise ValueError("pending_seconds must be positive")
+    url = settings.get("camera", {}).get("url")
+    if url and (urlsplit(url).scheme not in ("http", "https") or not urlsplit(url).hostname):
+        raise ValueError("Camera URL must use HTTP or HTTPS")
+    if not isinstance(mqtt.get("tls", True), bool):
+        raise ValueError("mqtt.tls must be true or false")
     return settings
 
 
