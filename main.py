@@ -140,8 +140,11 @@ class MQTTPanelApp(App):
         self.client.on_connect = self.on_mqtt_connect
         self.client.on_disconnect = self.on_mqtt_disconnect
         self.client.on_message = self.on_mqtt_message
+        self.client.on_subscribe = self.on_mqtt_subscribe
 
     def build(self):
+        from kivy.core.window import Window
+        Window.size = (int(self.settings["screen"]["x"]), int(self.settings["screen"]["y"]))
         Builder.load_file(str(BASE / "mqttpanel.kv"))
         return AlarmGridLayout()
 
@@ -215,7 +218,11 @@ class MQTTPanelApp(App):
             if self.mqtt_settings.get(key):
                 topics.append((self.mqtt_settings[key], 0))
         result, _mid = client.subscribe(topics)
-        self.connection_changed(result == mqtt.MQTT_ERR_SUCCESS)
+        if result != mqtt.MQTT_ERR_SUCCESS:
+            self.connection_changed(False)
+
+    def on_mqtt_subscribe(self, _client, _userdata, _mid, reason_codes, _properties):
+        self.connection_changed(bool(reason_codes) and not any(code.is_failure for code in reason_codes))
 
     def on_mqtt_disconnect(self, _client, _userdata, _flags, _reason_code, _properties):
         self.connection_changed(False)
@@ -327,8 +334,8 @@ class MQTTPanelApp(App):
         if not self.connected or not self.available or not self.client.is_connected():
             self.feedback = "Not sent: alarm offline"
             return
-        # Non-retained QoS 0 deliberately avoids replaying queued alarm commands
-        # after a reconnect. The state topic, not publish(), confirms the result.
+        # Use non-retained QoS 0 to minimise stale command replay on reconnect.
+        # The state topic, not publish(), reports the result.
         result = self.client.publish(self.mqtt_settings["com_topic"], mode,
                                      qos=0, retain=False)
         if result.rc != mqtt.MQTT_ERR_SUCCESS:
