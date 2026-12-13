@@ -1,0 +1,3 @@
+-r requirements.txt
+gpiozero==2.0.1
+rpi-backlight==2.6.0
