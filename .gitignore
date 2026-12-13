@@ -1,6 +1,13 @@
-
 settings_test.yaml
 *.pyproj
 .vs/tp1/v15/.suo
 tp1.sln
 bg_nz.jpg
+
+# Local configuration and Python artifacts
+settings.yaml
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env

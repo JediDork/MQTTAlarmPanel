@@ -1,0 +1,33 @@
+# Copy to settings.yaml (or set ALARM_PANEL_CONFIG to a private path).
+alarm:
+  code: ""  # Required: quoted, at least four digits; choose your own.
+  pending_seconds: 60  # Display estimate only; match Home Assistant timing.
+mqtt:
+  broker: mqtt.example.local
+  port: 8883
+  username: ""
+  pass: ""
+  tls: true
+  ca_certs: null  # Optional private CA certificate path.
+  state_topic: home/alarm
+  com_topic: home/alarm/set
+  availability_topic: ""  # Optional topic with online/offline payloads.
+  backlight_topic: ""  # Optional per-panel brightness topic (1–100).
+screen:
+  x: 800
+  y: 480
+piezo:
+  enabled: true
+  pin: 23  # BCM numbering.
+dimmer:
+  enabled: true
+  day_hour: 6
+  day_min: 30
+  day_sec: 0
+  day_value: 80
+  night_hour: 22
+  night_min: 0
+  night_sec: 0
+  night_value: 15
+camera:
+  url: ""  # Optional private JPEG or MJPEG stream URL.
